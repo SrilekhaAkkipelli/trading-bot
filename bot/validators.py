@@ -81,3 +81,5 @@ def validate_stop_price(stop_price: Optional[str | float], order_type: str) -> O
     if sp <= 0:
         raise ValidationError(f"Stop price must be greater than 0, got {stop_price}.")
     return str(sp)
+
+# [2025-09-01] session 1
