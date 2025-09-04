@@ -154,3 +154,5 @@ class BinanceClient:
 
     def get_account(self) -> Dict[str, Any]:
         return self._request("GET", "/fapi/v2/account", signed=True)
+
+# [2025-09-04] session 5
