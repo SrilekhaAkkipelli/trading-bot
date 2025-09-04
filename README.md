@@ -191,3 +191,5 @@ Logs are written to `logs/trading_bot.log` (rotating, max 5 MB, 3 backups kept).
 - **ERROR** level: API errors, network failures, unexpected exceptions
 
 Sample log entries from real testnet runs are in `logs/market_order.log` and `logs/limit_order.log`.
+
+# [2025-09-04] session 6
