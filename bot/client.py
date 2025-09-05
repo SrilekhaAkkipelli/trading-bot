@@ -156,3 +156,5 @@ class BinanceClient:
         return self._request("GET", "/fapi/v2/account", signed=True)
 
 # [2025-09-04] session 5
+
+# [2025-09-05] session 9
