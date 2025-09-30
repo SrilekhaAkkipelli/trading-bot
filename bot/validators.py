@@ -105,3 +105,5 @@ def validate_stop_price(stop_price: Optional[str | float], order_type: str) -> O
 # [2025-09-29] session 81
 
 # [2025-09-29] session 82
+
+# [2025-09-30] session 83
