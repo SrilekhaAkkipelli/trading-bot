@@ -210,3 +210,5 @@ class BinanceClient:
 # [2025-11-27] session 291
 
 # [2025-11-28] session 296
+
+# [2025-11-29] session 298
