@@ -276,3 +276,5 @@ class BinanceClient:
 # [2026-02-20] session 570
 
 # [2026-02-23] session 580
+
+# [2026-03-02] session 606
