@@ -310,3 +310,5 @@ class BinanceClient:
 # [2026-04-06] session 716
 
 # [2026-04-08] session 721
+
+# [2026-04-10] session 730
