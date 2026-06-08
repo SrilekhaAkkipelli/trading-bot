@@ -1,8 +1,8 @@
-# 🤖 Trading Bot — Binance Futures Testnet
+#  Trading Bot — Binance Futures Testnet
 
 A clean, modular Python CLI application to place orders on the **Binance Futures Testnet (USDT-M)**.
 
-## ✨ Features
+##  Features
 
 | Feature | Details |
 |---|---|
@@ -15,7 +15,7 @@ A clean, modular Python CLI application to place orders on the **Binance Futures
 
 ---
 
-## 🗂️ Project Structure
+##  Project Structure
 
 ```
 trading_bot/
@@ -36,7 +36,7 @@ trading_bot/
 
 ---
 
-## ⚙️ Setup
+## Setup
 
 ### 1. Clone the repository
 
@@ -73,11 +73,11 @@ export BINANCE_API_KEY="your_api_key_here"
 export BINANCE_API_SECRET="your_api_secret_here"
 ```
 
-> ⚠️  Never hard-code credentials in source files or commit them to Git.
+>   Never hard-code credentials in source files or commit them to Git.
 
 ---
 
-## 🚀 How to Run
+## How to Run
 
 All commands are run from the project root with `python -m bot`.
 
@@ -129,11 +129,11 @@ python -m bot place-order --symbol BTCUSDT --side SELL --type STOP --qty 0.001 -
 
 ---
 
-## 📄 Sample Output
+##  Sample Output
 
 ```
 ──────────────────────────────────────────────────
-  📋  ORDER REQUEST SUMMARY
+    ORDER REQUEST SUMMARY
 ──────────────────────────────────────────────────
   Symbol     : BTCUSDT
   Side       : BUY
@@ -142,7 +142,7 @@ python -m bot place-order --symbol BTCUSDT --side SELL --type STOP --qty 0.001 -
 ──────────────────────────────────────────────────
 
 ──────────────────────────────────────────────────
-  ✅  ORDER PLACED SUCCESSFULLY
+    ORDER PLACED SUCCESSFULLY
 ──────────────────────────────────────────────────
   Order ID    : 4751839201
   Symbol      : BTCUSDT
@@ -161,7 +161,7 @@ python -m bot place-order --symbol BTCUSDT --side SELL --type STOP --qty 0.001 -
 
 ---
 
-## 📋 Assumptions
+##  Assumptions
 
 - **Testnet only**: The base URL is hard-coded to `https://testnet.binancefuture.com`. No mainnet trading.
 - **USDT-M perpetuals**: Only USDT-margined contracts are tested (e.g., `BTCUSDT`, `ETHUSDT`).
@@ -172,7 +172,7 @@ python -m bot place-order --symbol BTCUSDT --side SELL --type STOP --qty 0.001 -
 
 ---
 
-## 📦 Dependencies
+##  Dependencies
 
 ```
 requests>=2.31.0
@@ -182,7 +182,7 @@ Only the standard library + `requests` — no third-party Binance SDK required.
 
 ---
 
-## 🪵 Logging
+## Logging
 
 Logs are written to `logs/trading_bot.log` (rotating, max 5 MB, 3 backups kept).
 
