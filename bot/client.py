@@ -1,0 +1,156 @@
+from __future__ import annotations
+
+import hashlib
+import hmac
+import time
+from typing import Any, Dict, Optional
+from urllib.parse import urlencode
+
+import requests
+
+from bot.logging_config import setup_logging
+
+BASE_URL = "https://testnet.binancefuture.com"
+
+logger = setup_logging()
+
+
+class BinanceAPIError(Exception):
+    """Raised when Binance returns a non-2xx response or error payload."""
+
+    def __init__(self, message: str, code: Optional[int] = None, status_code: Optional[int] = None):
+        super().__init__(message)
+        self.code = code
+        self.status_code = status_code
+
+
+class BinanceClient:
+    """Thin wrapper around the Binance Futures Testnet REST API."""
+
+    def __init__(self, api_key: str, api_secret: str, timeout: int = 10):
+        if not api_key or not api_secret:
+            raise ValueError("API key and secret must not be empty.")
+        self._api_key = api_key
+        self._api_secret = api_secret
+        self._timeout = timeout
+        self._session = requests.Session()
+        self._session.headers.update(
+            {
+                "X-MBX-APIKEY": self._api_key,
+                "Content-Type": "application/json",
+            }
+        )
+
+    # ------------------------------------------------------------------
+    # Internal helpers
+    # ------------------------------------------------------------------
+
+    def _sign(self, params: Dict[str, Any]) -> Dict[str, Any]:
+        """Append HMAC-SHA256 signature to a params dict."""
+        query_string = urlencode(params)
+        signature = hmac.new(
+            self._api_secret.encode("utf-8"),
+            query_string.encode("utf-8"),
+            hashlib.sha256,
+        ).hexdigest()
+        params["signature"] = signature
+        return params
+
+    def _timestamp(self) -> int:
+        return int(time.time() * 1000)
+
+    def _request(
+        self,
+        method: str,
+        endpoint: str,
+        params: Optional[Dict[str, Any]] = None,
+        signed: bool = False,
+    ) -> Dict[str, Any]:
+        url = f"{BASE_URL}{endpoint}"
+        params = params or {}
+
+        if signed:
+            params["timestamp"] = self._timestamp()
+            params = self._sign(params)
+
+        logger.debug("API REQUEST  | %s %s | params=%s", method.upper(), endpoint, params)
+
+        try:
+            response = self._session.request(
+                method,
+                url,
+                params=params if method.upper() == "GET" else None,
+                data=params if method.upper() == "POST" else None,
+                timeout=self._timeout,
+            )
+        except requests.exceptions.ConnectionError as exc:
+            logger.error("Network error reaching %s: %s", url, exc)
+            raise BinanceAPIError(f"Network error: {exc}") from exc
+        except requests.exceptions.Timeout as exc:
+            logger.error("Request timed out after %ss: %s", self._timeout, exc)
+            raise BinanceAPIError(f"Request timed out after {self._timeout}s") from exc
+
+        logger.debug(
+            "API RESPONSE | %s %s | status=%s | body=%s",
+            method.upper(),
+            endpoint,
+            response.status_code,
+            response.text[:500],
+        )
+
+        try:
+            data = response.json()
+        except ValueError:
+            logger.error("Non-JSON response: %s", response.text[:300])
+            raise BinanceAPIError(f"Non-JSON response (HTTP {response.status_code})")
+
+        if isinstance(data, dict) and "code" in data and data["code"] != 200:
+            err_msg = data.get("msg", "Unknown API error")
+            err_code = data.get("code")
+            logger.error("Binance API error | code=%s | msg=%s", err_code, err_msg)
+            raise BinanceAPIError(err_msg, code=err_code, status_code=response.status_code)
+
+        if not response.ok:
+            raise BinanceAPIError(
+                f"HTTP {response.status_code}: {response.text[:200]}",
+                status_code=response.status_code,
+            )
+
+        return data
+
+    # ------------------------------------------------------------------
+    # Public API methods
+    # ------------------------------------------------------------------
+
+    def ping(self) -> bool:
+        """Test connectivity to the Binance Futures Testnet."""
+        try:
+            self._request("GET", "/fapi/v1/ping")
+            return True
+        except BinanceAPIError:
+            return False
+
+    def get_exchange_info(self) -> Dict[str, Any]:
+        return self._request("GET", "/fapi/v1/exchangeInfo")
+
+    def place_order(self, **kwargs: Any) -> Dict[str, Any]:
+        """
+        Place a futures order. Keyword arguments map directly to Binance params:
+        symbol, side, type, quantity, price, stopPrice, timeInForce, reduceOnly, etc.
+        """
+        params = {k: v for k, v in kwargs.items() if v is not None}
+        logger.info("Placing order | %s", params)
+        result = self._request("POST", "/fapi/v1/order", params=params, signed=True)
+        logger.info("Order placed  | orderId=%s | status=%s", result.get("orderId"), result.get("status"))
+        return result
+
+    def get_order(self, symbol: str, order_id: int) -> Dict[str, Any]:
+        params = {"symbol": symbol, "orderId": order_id}
+        return self._request("GET", "/fapi/v1/order", params=params, signed=True)
+
+    def cancel_order(self, symbol: str, order_id: int) -> Dict[str, Any]:
+        params = {"symbol": symbol, "orderId": order_id}
+        return self._request("DELETE", "/fapi/v1/order", params=params, signed=True)
+
+    def get_account(self) -> Dict[str, Any]:
+        return self._request("GET", "/fapi/v2/account", signed=True)

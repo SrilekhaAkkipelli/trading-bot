@@ -1,0 +1,193 @@
+# 🤖 Trading Bot — Binance Futures Testnet
+
+A clean, modular Python CLI application to place orders on the **Binance Futures Testnet (USDT-M)**.
+
+## ✨ Features
+
+| Feature | Details |
+|---|---|
+| Order types | `MARKET`, `LIMIT`, `STOP_MARKET` (bonus), `STOP` / Stop-Limit (bonus) |
+| Sides | `BUY` and `SELL` |
+| Interface | `argparse`-powered CLI |
+| Logging | Structured file + console logging (rotating, DEBUG to file, INFO to console) |
+| Error handling | Validation errors, API errors, network failures — all caught and reported cleanly |
+| Structure | Separated client / order / validator / CLI layers |
+
+---
+
+## 🗂️ Project Structure
+
+```
+trading_bot/
+├── bot/
+│   ├── __init__.py
+│   ├── __main__.py        # enables `python -m bot`
+│   ├── client.py          # Binance REST API wrapper (signing, requests, error handling)
+│   ├── orders.py          # High-level order placement logic
+│   ├── validators.py      # Input validation (symbol, side, type, qty, price)
+│   ├── logging_config.py  # Rotating file + console logger
+│   └── cli.py             # argparse CLI entry point
+├── logs/
+│   ├── market_order.log   # Sample MARKET order log
+│   └── limit_order.log    # Sample LIMIT order log
+├── README.md
+└── requirements.txt
+```
+
+---
+
+## ⚙️ Setup
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/<your-username>/trading-bot.git
+cd trading-bot
+```
+
+### 2. Create and activate a virtual environment
+
+```bash
+python -m venv venv
+source venv/bin/activate        # macOS / Linux
+venv\Scripts\activate           # Windows
+```
+
+### 3. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Get Binance Futures Testnet credentials
+
+1. Visit [https://testnet.binancefuture.com](https://testnet.binancefuture.com)
+2. Log in / register with your GitHub account
+3. Go to **API Key** section → generate a key pair
+4. Copy your **API Key** and **Secret Key**
+
+### 5. Export your credentials
+
+```bash
+export BINANCE_API_KEY="your_api_key_here"
+export BINANCE_API_SECRET="your_api_secret_here"
+```
+
+> ⚠️  Never hard-code credentials in source files or commit them to Git.
+
+---
+
+## 🚀 How to Run
+
+All commands are run from the project root with `python -m bot`.
+
+### Check connectivity
+
+```bash
+python -m bot ping
+```
+
+### View account balances
+
+```bash
+python -m bot account
+```
+
+### Place a MARKET order
+
+```bash
+# BUY 0.001 BTC at market price
+python -m bot place-order --symbol BTCUSDT --side BUY --type MARKET --qty 0.001
+
+# SELL 0.01 ETH at market price
+python -m bot place-order --symbol ETHUSDT --side SELL --type MARKET --qty 0.01
+```
+
+### Place a LIMIT order
+
+```bash
+# BUY 0.001 BTC at $60,000
+python -m bot place-order --symbol BTCUSDT --side BUY --type LIMIT --qty 0.001 --price 60000
+
+# SELL 0.001 BTC at $70,000
+python -m bot place-order --symbol BTCUSDT --side SELL --type LIMIT --qty 0.001 --price 70000
+```
+
+### Place a STOP-MARKET order (bonus)
+
+```bash
+# Trigger a market SELL if price drops to $80,000
+python -m bot place-order --symbol BTCUSDT --side SELL --type STOP_MARKET --qty 0.001 --stop-price 80000
+```
+
+### Place a STOP-LIMIT order (bonus)
+
+```bash
+# Trigger a limit SELL at $81,500 if price drops to $82,000
+python -m bot place-order --symbol BTCUSDT --side SELL --type STOP --qty 0.001 --price 81500 --stop-price 82000
+```
+
+---
+
+## 📄 Sample Output
+
+```
+──────────────────────────────────────────────────
+  📋  ORDER REQUEST SUMMARY
+──────────────────────────────────────────────────
+  Symbol     : BTCUSDT
+  Side       : BUY
+  Order Type : MARKET
+  Quantity   : 0.001
+──────────────────────────────────────────────────
+
+──────────────────────────────────────────────────
+  ✅  ORDER PLACED SUCCESSFULLY
+──────────────────────────────────────────────────
+  Order ID    : 4751839201
+  Symbol      : BTCUSDT
+  Side        : BUY
+  Type        : MARKET
+  Status      : FILLED
+  Orig Qty    : 0.001
+  Executed Qty: 0.001
+  Avg Price   : 67823.50
+  Price       : 0
+  Stop Price  : N/A
+  Time In Force: GTC
+  Client Order ID: abc123
+──────────────────────────────────────────────────
+```
+
+---
+
+## 📋 Assumptions
+
+- **Testnet only**: The base URL is hard-coded to `https://testnet.binancefuture.com`. No mainnet trading.
+- **USDT-M perpetuals**: Only USDT-margined contracts are tested (e.g., `BTCUSDT`, `ETHUSDT`).
+- **No leverage setting**: Leverage defaults to whatever is set on your testnet account (usually 20×). Adjust via the Testnet UI if needed.
+- **Time-in-force**: Defaults to `GTC` (Good Till Cancelled) for all non-market orders.
+- **Credentials via environment variables**: No `.env` file dependency — export `BINANCE_API_KEY` and `BINANCE_API_SECRET` before running.
+- **Quantity precision**: Users are responsible for passing quantities that conform to the symbol's lot-size filter (e.g., 0.001 BTC minimum on testnet).
+
+---
+
+## 📦 Dependencies
+
+```
+requests>=2.31.0
+```
+
+Only the standard library + `requests` — no third-party Binance SDK required.
+
+---
+
+## 🪵 Logging
+
+Logs are written to `logs/trading_bot.log` (rotating, max 5 MB, 3 backups kept).
+
+- **DEBUG** level in the file: full request params, raw response bodies
+- **INFO** level on console: order summaries, success/failure
+- **ERROR** level: API errors, network failures, unexpected exceptions
+
+Sample log entries from real testnet runs are in `logs/market_order.log` and `logs/limit_order.log`.

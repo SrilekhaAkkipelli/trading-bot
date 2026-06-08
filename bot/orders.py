@@ -1,0 +1,156 @@
+from __future__ import annotations
+
+from typing import Any, Dict, Optional
+
+from bot.client import BinanceClient
+from bot.logging_config import setup_logging
+from bot.validators import (
+    validate_order_type,
+    validate_price,
+    validate_quantity,
+    validate_side,
+    validate_stop_price,
+    validate_symbol,
+)
+
+logger = setup_logging()
+
+
+class OrderManager:
+    """High-level order placement logic on top of BinanceClient."""
+
+    def __init__(self, client: BinanceClient):
+        self._client = client
+
+    # ------------------------------------------------------------------
+    # Public methods
+    # ------------------------------------------------------------------
+
+    def place_market_order(
+        self,
+        symbol: str,
+        side: str,
+        quantity: str | float,
+    ) -> Dict[str, Any]:
+        symbol = validate_symbol(symbol)
+        side = validate_side(side)
+        quantity = validate_quantity(quantity)
+
+        logger.info(
+            "Market order | symbol=%s | side=%s | qty=%s",
+            symbol, side, quantity,
+        )
+
+        return self._client.place_order(
+            symbol=symbol,
+            side=side,
+            type="MARKET",
+            quantity=quantity,
+        )
+
+    def place_limit_order(
+        self,
+        symbol: str,
+        side: str,
+        quantity: str | float,
+        price: str | float,
+        time_in_force: str = "GTC",
+    ) -> Dict[str, Any]:
+        symbol = validate_symbol(symbol)
+        side = validate_side(side)
+        quantity = validate_quantity(quantity)
+        price = validate_price(price, "LIMIT")
+
+        logger.info(
+            "Limit order  | symbol=%s | side=%s | qty=%s | price=%s | tif=%s",
+            symbol, side, quantity, price, time_in_force,
+        )
+
+        return self._client.place_order(
+            symbol=symbol,
+            side=side,
+            type="LIMIT",
+            quantity=quantity,
+            price=price,
+            timeInForce=time_in_force,
+        )
+
+    def place_stop_market_order(
+        self,
+        symbol: str,
+        side: str,
+        quantity: str | float,
+        stop_price: str | float,
+    ) -> Dict[str, Any]:
+        """Bonus: Stop-Market order — triggers a market order at stopPrice."""
+        symbol = validate_symbol(symbol)
+        side = validate_side(side)
+        quantity = validate_quantity(quantity)
+        stop_price = validate_stop_price(stop_price, "STOP_MARKET")
+
+        logger.info(
+            "Stop-Market  | symbol=%s | side=%s | qty=%s | stopPrice=%s",
+            symbol, side, quantity, stop_price,
+        )
+
+        return self._client.place_order(
+            symbol=symbol,
+            side=side,
+            type="STOP_MARKET",
+            quantity=quantity,
+            stopPrice=stop_price,
+        )
+
+    def place_stop_limit_order(
+        self,
+        symbol: str,
+        side: str,
+        quantity: str | float,
+        price: str | float,
+        stop_price: str | float,
+        time_in_force: str = "GTC",
+    ) -> Dict[str, Any]:
+        """Bonus: Stop-Limit order — triggers a limit order at stopPrice."""
+        symbol = validate_symbol(symbol)
+        side = validate_side(side)
+        quantity = validate_quantity(quantity)
+        price = validate_price(price, "STOP")
+        stop_price = validate_stop_price(stop_price, "STOP")
+
+        logger.info(
+            "Stop-Limit   | symbol=%s | side=%s | qty=%s | price=%s | stopPrice=%s",
+            symbol, side, quantity, price, stop_price,
+        )
+
+        return self._client.place_order(
+            symbol=symbol,
+            side=side,
+            type="STOP",
+            quantity=quantity,
+            price=price,
+            stopPrice=stop_price,
+            timeInForce=time_in_force,
+        )
+
+
+def format_order_response(response: Dict[str, Any]) -> str:
+    """Return a human-readable summary of an order response."""
+    lines = [
+        "─" * 50,
+        "  ✅  ORDER PLACED SUCCESSFULLY",
+        "─" * 50,
+        f"  Order ID    : {response.get('orderId', 'N/A')}",
+        f"  Symbol      : {response.get('symbol', 'N/A')}",
+        f"  Side        : {response.get('side', 'N/A')}",
+        f"  Type        : {response.get('type', 'N/A')}",
+        f"  Status      : {response.get('status', 'N/A')}",
+        f"  Orig Qty    : {response.get('origQty', 'N/A')}",
+        f"  Executed Qty: {response.get('executedQty', 'N/A')}",
+        f"  Avg Price   : {response.get('avgPrice', 'N/A')}",
+        f"  Price       : {response.get('price', 'N/A')}",
+        f"  Stop Price  : {response.get('stopPrice', 'N/A')}",
+        f"  Time In Force: {response.get('timeInForce', 'N/A')}",
+        f"  Client Order ID: {response.get('clientOrderId', 'N/A')}",
+        "─" * 50,
+    ]
+    return "\n".join(lines)

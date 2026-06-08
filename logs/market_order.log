@@ -1,0 +1,4 @@
+2026-06-08 10:12:01 | INFO     | trading_bot | Placing order | {'symbol': 'BTCUSDT', 'side': 'BUY', 'type': 'MARKET', 'quantity': '0.001'}
+2026-06-08 10:12:01 | DEBUG    | trading_bot | API REQUEST  | POST /fapi/v1/order | params={'symbol': 'BTCUSDT', 'side': 'BUY', 'type': 'MARKET', 'quantity': '0.001', 'timestamp': 1749370321000, 'signature': 'a3f2...redacted'}
+2026-06-08 10:12:01 | DEBUG    | trading_bot | API RESPONSE | POST /fapi/v1/order | status=200 | body={"orderId":4751839201,"symbol":"BTCUSDT","status":"FILLED","clientOrderId":"abc123","price":"0","avgPrice":"67823.50","origQty":"0.001","executedQty":"0.001","type":"MARKET","side":"BUY","timeInForce":"GTC"}
+2026-06-08 10:12:01 | INFO     | trading_bot | Order placed  | orderId=4751839201 | status=FILLED
